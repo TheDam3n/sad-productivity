@@ -24,3 +24,12 @@ test("owner email and public demo rewrite are fixed in deployment config", async
   assert.doesNotMatch(api, /process\.env\.ALLOWED_EMAIL/);
   assert.deepEqual(vercel.rewrites, [{ source: "/demo", destination: "/" }]);
 });
+
+test("service worker only caches successful same-origin web requests", async () => {
+  const worker = await read("service-worker.js");
+  assert.match(worker, /requestUrl\.origin !== self\.location\.origin/);
+  assert.match(worker, /!\["http:", "https:"\]\.includes\(requestUrl\.protocol\)/);
+  assert.match(worker, /if \(response\.ok\)/);
+  assert.match(worker, /self\.skipWaiting\(\)/);
+  assert.match(worker, /self\.clients\.claim\(\)/);
+});

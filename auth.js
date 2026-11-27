@@ -31,7 +31,7 @@ function showApp(user, supabase, { demo = false } = {}) {
   if (demoBanner) demoBanner.hidden = !demo;
   const workspaceLabel = document.querySelector(".desktop-nav-account small");
   if (workspaceLabel) workspaceLabel.textContent = demo ? "Demo workspace" : "Private workspace";
-  import("./client.js");
+  import("./client.js?v=7");
 }
 
 function showDemoApp() {
