@@ -3,6 +3,7 @@ import { taskFromRow, taskPayload, topThree } from "./task-model.js";
 import { DEFAULT_WORKOUT_TEMPLATES, exerciseStorageUnit, plannedTemplate, previousSetsForExercise, sessionFromRow, suggestedSet, templateFromRow, templateStorageName, weeklyWorkouts, workoutSummary } from "./workout-model.js";
 import { DEFAULT_READING_ITEMS, readingItemFromRow, readingProgress, readingSessionFromRow, readingSessionSummary, weeklyReading } from "./reading-model.js";
 import { DEFAULT_ROUTINES, checkinFromRow, routineDaySummary, routineFromRow, weeklyRoutineSummary } from "./routine-model.js";
+import { createDemoData, DEMO_DATA_VERSION } from "./demo-data.js";
 
 const supabase = window.sadAuth?.supabase;
 const currentUser = window.sadAuth?.user;
@@ -30,20 +31,15 @@ const icons = {
 };
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
-const demoTasks = () => [
-  { id: "demo-launch", title: "Ship the landing page", project: "Launch", time: "09:00", priority: "High", plannedDate: todayKey(), due: todayKey(), done: false, completedAt: null, note: "Polish the final copy and publish.", topPriority: 1, createdAt: new Date().toISOString() },
-  { id: "demo-proposal", title: "Finish client proposal", project: "Client work", time: "11:30", priority: "High", plannedDate: todayKey(), due: todayKey(), done: false, completedAt: null, note: "Add pricing and delivery milestones.", topPriority: 2, createdAt: new Date().toISOString() },
-  { id: "demo-workout", title: "Upper-body workout", project: "Health", time: "17:30", priority: "Normal", plannedDate: todayKey(), due: null, done: false, completedAt: null, note: "Track every working set.", topPriority: 3, createdAt: new Date().toISOString() },
-  { id: "demo-inbox", title: "Plan next week's priorities", project: "Planning", time: "", priority: "Normal", plannedDate: null, due: null, done: false, completedAt: null, note: "", topPriority: null, createdAt: new Date().toISOString() }
-];
 const seed = () => ({
   selectedDate: todayKey(),
-  tasks: isDemo ? demoTasks() : [], taskStatus: isDemo ? "ready" : "loading", taskError: "",
+  tasks: [], taskStatus: isDemo ? "ready" : "loading", taskError: "",
   focusSessions: [], activeSession: null, currentView: "today",
   routines: structuredClone(DEFAULT_ROUTINES), routineCheckins: [], routineStatus: isDemo ? "local" : "loading", routineError: isDemo ? "Demo changes stay in this browser." : "",
   workoutTemplates: DEFAULT_WORKOUT_TEMPLATES, workoutProgramMode: "regular",
   workoutSessions: [], activeWorkout: null, workoutStatus: isDemo ? "local" : "loading", workoutError: isDemo ? "Demo changes stay in this browser." : "",
-  readingItems: DEFAULT_READING_ITEMS, readingSessions: [], activeReading: null, readingStatus: isDemo ? "local" : "loading", readingError: isDemo ? "Demo changes stay in this browser." : ""
+  readingItems: DEFAULT_READING_ITEMS, readingSessions: [], activeReading: null, readingStatus: isDemo ? "local" : "loading", readingError: isDemo ? "Demo changes stay in this browser." : "",
+  ...(isDemo ? { ...createDemoData(), demoDataVersion: DEMO_DATA_VERSION } : {})
 });
 
 let state = loadState();
@@ -54,6 +50,7 @@ let readingWakeLock = null;
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(ACTIVE_STORAGE_KEY));
+    if (isDemo && saved?.demoDataVersion !== DEMO_DATA_VERSION) return seed();
     if (isDemo) return { ...seed(), ...saved, taskStatus: "ready", workoutStatus: "local", readingStatus: "local", routineStatus: "local" };
     return { ...seed(), ...saved, tasks: [], taskStatus: "loading", taskError: "" };
   }

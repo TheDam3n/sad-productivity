@@ -14,6 +14,7 @@ const files = [
   "workout-model.js",
   "reading-model.js",
   "routine-model.js",
+  "demo-data.js",
   "service-worker.js",
   "manifest.webmanifest",
   "assets"
