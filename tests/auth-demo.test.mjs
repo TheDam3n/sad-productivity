@@ -32,4 +32,13 @@ test("service worker only caches successful same-origin web requests", async () 
   assert.match(worker, /if \(response\.ok\)/);
   assert.match(worker, /self\.skipWaiting\(\)/);
   assert.match(worker, /self\.clients\.claim\(\)/);
+  assert.match(worker, /const cacheCopy = response\.clone\(\)/);
+  assert.match(worker, /cache\.put\(event\.request, cacheCopy\)/);
+});
+
+test("production build includes every module imported by the client", async () => {
+  const build = await read("build.mjs");
+  const client = await read("client.js");
+  const imports = [...client.matchAll(/from "\.\/(.+?)"/g)].map(match => match[1]);
+  for (const module of imports) assert.match(build, new RegExp(`"${module.replace(".", "\\.")}"`));
 });

@@ -1,5 +1,5 @@
-const CACHE = "sad-v7";
-const ASSETS = ["/", "/index.html", "/styles.css", "/auth.js", "/client.js", "/core.js", "/task-model.js", "/workout-model.js", "/reading-model.js", "/assets/sad-mark.svg", "/manifest.webmanifest"];
+const CACHE = "sad-v8";
+const ASSETS = ["/", "/index.html", "/styles.css", "/auth.js", "/client.js", "/core.js", "/task-model.js", "/workout-model.js", "/reading-model.js", "/routine-model.js", "/assets/sad-mark.svg", "/manifest.webmanifest"];
 self.addEventListener("install", event => event.waitUntil(
   caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
 ));
@@ -14,7 +14,10 @@ self.addEventListener("fetch", event => {
   event.respondWith(
     fetch(event.request)
       .then(response => {
-        if (response.ok) event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, response.clone())));
+        if (response.ok) {
+          const cacheCopy = response.clone();
+          event.waitUntil(caches.open(CACHE).then(cache => cache.put(event.request, cacheCopy)));
+        }
         return response;
       })
       .catch(async () => (await caches.match(event.request)) || (event.request.mode === "navigate" ? caches.match("/index.html") : Response.error()))
