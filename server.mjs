@@ -23,7 +23,7 @@ createServer(async (request, response) => {
       response.end(JSON.stringify({
         supabaseUrl: process.env.SUPABASE_URL || "",
         supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "",
-        allowedEmail: process.env.ALLOWED_EMAIL || "ndamenikbusiness@gmail.com"
+        allowedEmail: "ndamenikbusiness@gmail.com"
       }));
       return;
     }

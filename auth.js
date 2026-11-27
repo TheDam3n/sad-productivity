@@ -14,18 +14,28 @@ function showAuth(content, tone = "") {
   </section></main>`;
 }
 
-function showApp(user, supabase) {
+function showApp(user, supabase, { demo = false } = {}) {
   window.sadAuth = {
     user,
     supabase,
+    isDemo: demo,
     async signOut() {
-      await supabase.auth.signOut();
+      if (supabase) await supabase.auth.signOut();
       location.replace("/");
     }
   };
   authRoot.hidden = true;
   appShell.hidden = false;
+  appShell.classList.toggle("demo-mode", demo);
+  const demoBanner = document.querySelector("#demo-banner");
+  if (demoBanner) demoBanner.hidden = !demo;
+  const workspaceLabel = document.querySelector(".desktop-nav-account small");
+  if (workspaceLabel) workspaceLabel.textContent = demo ? "Demo workspace" : "Private workspace";
   import("./client.js");
+}
+
+function showDemoApp() {
+  showApp({ id: "demo-user", email: "demo@sad-productivity.app" }, null, { demo: true });
 }
 
 function errorView(message) {
@@ -34,6 +44,11 @@ function errorView(message) {
 }
 
 async function boot() {
+  if (location.pathname.replace(/\/$/, "") === "/demo") {
+    showDemoApp();
+    return;
+  }
+
   showAuth('<div class="auth-loader" aria-label="Checking sign-in"></div><p>Checking your private workspace…</p>');
 
   let config;
@@ -73,7 +88,7 @@ async function boot() {
     await supabase.auth.signOut();
     showAuth(`<h1>This S.A.D is private.</h1><p><strong>${user.email}</strong> is not approved for this workspace.</p><button class="primary-button" id="google-login">Use the approved account</button>`, "auth-error");
   } else {
-    showAuth(`<h1>Run the day.</h1><p>Your private operating system for focused work, training, reading, and routines.</p><button class="google-button" id="google-login"><span class="google-mark">G</span> Continue with Google</button><small>Restricted to one approved account.</small>`);
+    showAuth(`<h1>Run the day.</h1><p>Your private operating system for focused work, training, reading, and routines.</p><button class="google-button" id="google-login"><span class="google-mark">G</span> Continue with Google</button><a class="demo-link" href="/demo">Try the interactive demo</a><small>Owner login is restricted to ${ALLOWED_EMAIL_FALLBACK}.</small>`);
   }
 
   document.querySelector("#google-login")?.addEventListener("click", async () => {

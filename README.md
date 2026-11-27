@@ -2,6 +2,13 @@
 
 A private, mobile-first personal productivity app for running a day: priorities, focus sessions, routines, gym, reading, planning, and review.
 
+## Demo and owner access
+
+- Public demo: `/demo`
+- Demo activity uses isolated browser storage and never creates a Supabase client.
+- Owner login is fixed to `ndamenikbusiness@gmail.com` in the deployment configuration and Supabase signup hook.
+- Apply `supabase/migrations/20261118000000_restrict_auth_to_owner.sql` to enforce the restriction at the authentication layer.
+
 ## Run locally
 
 ```powershell

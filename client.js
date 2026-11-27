@@ -6,6 +6,8 @@ import { DEFAULT_ROUTINES, checkinFromRow, routineDaySummary, routineFromRow, we
 
 const supabase = window.sadAuth?.supabase;
 const currentUser = window.sadAuth?.user;
+const isDemo = Boolean(window.sadAuth?.isDemo);
+const ACTIVE_STORAGE_KEY = isDemo ? `${STORAGE_KEY}-demo` : STORAGE_KEY;
 
 const icons = {
   sun: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>',
@@ -28,14 +30,20 @@ const icons = {
 };
 
 const todayKey = () => new Date().toISOString().slice(0, 10);
+const demoTasks = () => [
+  { id: "demo-launch", title: "Ship the landing page", project: "Launch", time: "09:00", priority: "High", plannedDate: todayKey(), due: todayKey(), done: false, completedAt: null, note: "Polish the final copy and publish.", topPriority: 1, createdAt: new Date().toISOString() },
+  { id: "demo-proposal", title: "Finish client proposal", project: "Client work", time: "11:30", priority: "High", plannedDate: todayKey(), due: todayKey(), done: false, completedAt: null, note: "Add pricing and delivery milestones.", topPriority: 2, createdAt: new Date().toISOString() },
+  { id: "demo-workout", title: "Upper-body workout", project: "Health", time: "17:30", priority: "Normal", plannedDate: todayKey(), due: null, done: false, completedAt: null, note: "Track every working set.", topPriority: 3, createdAt: new Date().toISOString() },
+  { id: "demo-inbox", title: "Plan next week's priorities", project: "Planning", time: "", priority: "Normal", plannedDate: null, due: null, done: false, completedAt: null, note: "", topPriority: null, createdAt: new Date().toISOString() }
+];
 const seed = () => ({
   selectedDate: todayKey(),
-  tasks: [], taskStatus: "loading", taskError: "",
+  tasks: isDemo ? demoTasks() : [], taskStatus: isDemo ? "ready" : "loading", taskError: "",
   focusSessions: [], activeSession: null, currentView: "today",
-  routines: DEFAULT_ROUTINES, routineCheckins: [], routineStatus: "loading", routineError: "",
+  routines: structuredClone(DEFAULT_ROUTINES), routineCheckins: [], routineStatus: isDemo ? "local" : "loading", routineError: isDemo ? "Demo changes stay in this browser." : "",
   workoutTemplates: DEFAULT_WORKOUT_TEMPLATES, workoutProgramMode: "regular",
-  workoutSessions: [], activeWorkout: null, workoutStatus: "loading", workoutError: "",
-  readingItems: DEFAULT_READING_ITEMS, readingSessions: [], activeReading: null, readingStatus: "loading", readingError: ""
+  workoutSessions: [], activeWorkout: null, workoutStatus: isDemo ? "local" : "loading", workoutError: isDemo ? "Demo changes stay in this browser." : "",
+  readingItems: DEFAULT_READING_ITEMS, readingSessions: [], activeReading: null, readingStatus: isDemo ? "local" : "loading", readingError: isDemo ? "Demo changes stay in this browser." : ""
 });
 
 let state = loadState();
@@ -44,12 +52,20 @@ let timerInterval;
 let readingWakeLock = null;
 
 function loadState() {
-  try { return { ...seed(), ...JSON.parse(localStorage.getItem(STORAGE_KEY)), tasks: [], taskStatus: "loading", taskError: "" }; }
+  try {
+    const saved = JSON.parse(localStorage.getItem(ACTIVE_STORAGE_KEY));
+    if (isDemo) return { ...seed(), ...saved, taskStatus: "ready", workoutStatus: "local", readingStatus: "local", routineStatus: "local" };
+    return { ...seed(), ...saved, tasks: [], taskStatus: "loading", taskError: "" };
+  }
   catch { return seed(); }
 }
 function persist() {
+  if (isDemo) {
+    localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(state));
+    return;
+  }
   const { tasks: _tasks, taskStatus: _taskStatus, taskError: _taskError, ...localState } = state;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(localState));
+  localStorage.setItem(ACTIVE_STORAGE_KEY, JSON.stringify(localState));
 }
 function esc(value = "") { return String(value).replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[c]); }
 function icon(name) { return icons[name] || ""; }
@@ -89,6 +105,10 @@ async function loadTasks() {
 
 async function clearPrioritySlot(position, exceptId = null) {
   if (!position) return;
+  if (!supabase) {
+    state.tasks.forEach(task => { if (task.id !== exceptId && task.topPriority === position) task.topPriority = null; });
+    return;
+  }
   let query = supabase.from("tasks").update({ top_priority_position: null }).eq("top_priority_position", position);
   if (exceptId) query = query.neq("id", exceptId);
   const { error } = await query;
@@ -98,6 +118,13 @@ async function clearPrioritySlot(position, exceptId = null) {
 
 async function createTask(task) {
   await clearPrioritySlot(task.topPriority);
+  if (!supabase) {
+    const created = { ...task, id: `demo-${crypto.randomUUID()}`, title: String(task.title || "").trim(), createdAt: new Date().toISOString() };
+    if (!created.title) throw new Error("Give the task a title.");
+    state.tasks.unshift(created);
+    persist();
+    return created;
+  }
   const { data, error } = await supabase.from("tasks").insert(taskPayload(task, currentUser.id)).select().single();
   if (error) throw error;
   const created = taskFromRow(data);
@@ -108,6 +135,11 @@ async function createTask(task) {
 async function updateTask(task, changes) {
   const next = { ...task, ...changes };
   if (changes.topPriority && changes.topPriority !== task.topPriority) await clearPrioritySlot(changes.topPriority, task.id);
+  if (!supabase) {
+    state.tasks = state.tasks.map(item => item.id === task.id ? next : item);
+    persist();
+    return next;
+  }
   const payload = taskPayload(next, currentUser.id);
   delete payload.user_id;
   const { data, error } = await supabase.from("tasks").update(payload).eq("id", task.id).select().single();
@@ -118,6 +150,11 @@ async function updateTask(task, changes) {
 }
 
 async function deleteTask(task) {
+  if (!supabase) {
+    state.tasks = state.tasks.filter(item => item.id !== task.id);
+    persist();
+    return;
+  }
   const { error } = await supabase.from("tasks").delete().eq("id", task.id);
   if (error) throw error;
   state.tasks = state.tasks.filter(item => item.id !== task.id);
@@ -958,11 +995,11 @@ function sessionRow(session) {
 function renderProfile() {
   const signedInEmail = window.sadAuth?.user?.email || "Private account";
   return `<div class="screen page"><div class="screen-title"><div><p class="eyebrow">Speed · Aggression · Diligence</p><h1 class="page-heading">Your S.A.D</h1></div><img src="/assets/sad-mark.svg" width="58" height="58" style="border-radius:18px" alt="S.A.D logo"></div>
-    <div class="panel"><h3>A private system for action</h3><p>Your tasks, workouts, and reading sync securely through Supabase. Focus history remains local in this build.</p></div>
-    <div class="panel"><h3>Signed in</h3><p>${esc(signedInEmail)}</p></div>
+    <div class="panel"><h3>${isDemo ? "An interactive local demo" : "A private system for action"}</h3><p>${isDemo ? "Explore every area freely. Your changes stay only in this browser and never reach the owner's workspace." : "Your tasks, workouts, and reading sync securely through Supabase. Focus history remains local in this build."}</p></div>
+    <div class="panel"><h3>${isDemo ? "Workspace" : "Signed in"}</h3><p>${isDemo ? "Demo mode" : esc(signedInEmail)}</p></div>
     <div class="panel dark"><h3>The operating code</h3><p><strong style="color:var(--lime)">Speed</strong> — decide, then move.<br><strong style="color:var(--lime)">Aggression</strong> — protect the priority.<br><strong style="color:var(--lime)">Diligence</strong> — finish with care.</p></div>
-    <button class="secondary-button" data-action="sign-out">Sign out</button>
-    <button class="secondary-button" data-action="reset-demo">Reset local focus data</button>${activeBar()}</div>`;
+    <button class="secondary-button" data-action="sign-out">${isDemo ? "Exit demo" : "Sign out"}</button>
+    <button class="secondary-button" data-action="reset-demo">${isDemo ? "Reset demo data" : "Reset local focus data"}</button>${activeBar()}</div>`;
 }
 
 function render() {
@@ -1291,7 +1328,12 @@ document.addEventListener("click", async (event) => {
   }
   if (action === "reload-tasks") { await loadTasks(); return; }
   if (action === "coming-soon") toast("This tracker is mapped for the next build slice");
-  if (action === "reset-demo") { localStorage.removeItem(STORAGE_KEY); const tasks = state.tasks; state = { ...seed(), tasks, taskStatus: "ready" }; render(); toast("Local focus data reset"); return; }
+  if (action === "reset-demo") {
+    localStorage.removeItem(ACTIVE_STORAGE_KEY);
+    if (isDemo) state = seed();
+    else { const tasks = state.tasks; state = { ...seed(), tasks, taskStatus: "ready" }; }
+    render(); toast(isDemo ? "Demo data reset" : "Local focus data reset"); return;
+  }
   if (action === "sign-out") { window.sadAuth?.signOut(); return; }
   renderModal();
 });
