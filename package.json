@@ -1,0 +1,13 @@
+{
+  "name": "sad-productivity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "S.A.D — Speed, Aggression, Diligence personal productivity app",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check client.js && node --check auth.js && node --check api/auth-config.js && node --test tests/*.test.mjs"
+  }
+}

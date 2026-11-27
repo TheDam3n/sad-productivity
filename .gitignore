@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+.npm-cache/
+dist/
+*.log
+.edge-*/
+.vercel/
+.env
+.env.*
+!.env.example
+
+.vercel
+.env*

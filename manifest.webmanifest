@@ -1,0 +1,12 @@
+{
+  "name": "S.A.D — Speed, Aggression, Diligence",
+  "short_name": "S.A.D",
+  "description": "Run the day with intention.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#727960",
+  "theme_color": "#69705a",
+  "icons": [
+    { "src": "/assets/sad-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

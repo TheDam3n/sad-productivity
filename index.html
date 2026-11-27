@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#69705a" />
+    <meta name="description" content="S.A.D — Speed, Aggression, Diligence. Run the day with intention." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/assets/sad-mark.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet" />
+    <title>S.A.D — Run the day</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="auth-root"></div>
+    <div class="app-shell" hidden>
+      <main id="app" aria-live="polite"></main>
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <div class="desktop-nav-brand">
+          <img src="/assets/sad-mark.svg" alt="">
+          <span><strong>S.A.D</strong><small>Run the day</small></span>
+        </div>
+        <button class="nav-item is-active" data-nav="today" aria-label="Today">
+          <span data-icon="sun"></span><small>Today</small>
+        </button>
+        <button class="nav-item" data-nav="plan" aria-label="Plan">
+          <span data-icon="calendar"></span><small>Plan</small>
+        </button>
+        <button class="capture-button" data-action="capture" aria-label="Quick capture">
+          <span data-icon="plus"></span><small>Capture</small>
+        </button>
+        <button class="nav-item" data-nav="gym" aria-label="Gym">
+          <span data-icon="gym"></span><small>Gym</small>
+        </button>
+        <button class="nav-item" data-nav="history" aria-label="History">
+          <span data-icon="history"></span><small>History</small>
+        </button>
+        <div class="desktop-nav-account"><span data-icon="person"></span><small>Private workspace</small></div>
+      </nav>
+      <div id="modal-root"></div>
+      <div id="toast-root" aria-live="assertive"></div>
+    </div>
+    <script type="module" src="/auth.js"></script>
+  </body>
+</html>
