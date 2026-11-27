@@ -22,5 +22,5 @@ test("owner email and public demo rewrite are fixed in deployment config", async
   const vercel = JSON.parse(await read("vercel.json"));
   assert.match(api, /allowedEmail: "ndamenikbusiness@gmail\.com"/);
   assert.doesNotMatch(api, /process\.env\.ALLOWED_EMAIL/);
-  assert.deepEqual(vercel.rewrites, [{ source: "/demo", destination: "/index.html" }]);
+  assert.deepEqual(vercel.rewrites, [{ source: "/demo", destination: "/" }]);
 });
